@@ -1,4 +1,4 @@
-# Mini SIEM & Log Analyzer
+<h6> Mini SIEM & Log Analyzer </h6>
 
 A Python-based security tool that monitors log files in real-time and detects suspicious activities such as repeated failed login attempts.
 
