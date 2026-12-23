@@ -1,21 +1,84 @@
-<h3> Mini SIEM & Log Analyzer </h3>
+# Mini-SIEM & Log Analyzer
 
-A Python-based security tool that monitors log files in real-time and detects suspicious activities such as repeated failed login attempts.
+A small Python command-line project that follows a log file and highlights repeated failed-login events. It extracts IPv4 addresses from matching log entries, counts attempts per address, and prints an alert when an address reaches the configured threshold.
 
-## 🚀 Features
+> **Scope:** This is a learning project for local log monitoring. It is not a production SIEM, does not provide a web dashboard or GeoIP enrichment, and does not replace centralized log collection or incident-response tooling.
 
-- Real-time log monitoring
-- Detection of failed login attempts
-- IP address extraction
-- Threshold-based alert system
+## Features
 
-## 🛠️ Tech Stack
+- Follow new lines appended to a log file.
+- Detect `Failed password` and `Invalid user` messages.
+- Extract and validate IPv4 addresses.
+- Maintain an in-memory failed-attempt counter per IP.
+- Print one threshold alert when an IP reaches the configured limit.
+- Run using only the Python standard library.
 
-- Python
-- File Handling
-- Regex
+## Requirements
 
-## ▶️ How to Run
+- Python 3.8 or newer.
+- A readable log file containing SSH-style authentication messages.
+
+## Run locally
+
+Clone the repository and open its directory:
+
+```bash
+git clone https://github.com/Shivam-044/mini-siem.git
+cd mini-siem
+```
+
+Create a local `logs.txt` file (it is not included with the source):
+
+```text
+```
+
+Start the monitor:
 
 ```bash
 python main.py
+```
+
+The monitor starts at the current end of `logs.txt` and processes new lines as they are appended. In a second terminal, append a test event:
+
+```bash
+echo "Failed password for invalid user demo from 203.0.113.10 port 2222 ssh2" >> logs.txt
+```
+
+Append three matching events from the same address to trigger the default threshold alert.
+
+## Configuration
+
+The alert threshold is currently defined by `THRESHOLD` in `detector.py` (default: `3`). The log path is `logs.txt`, opened by `main.py`.
+
+## Project structure
+
+```text
+mini-siem/
+├── main.py       # Opens the log file and starts the monitor
+├── monitor.py    # Follows appended log lines
+├── detector.py   # Counts failed-login events and raises threshold alerts
+├── utils.py      # Extracts and validates IPv4 addresses
+├── tests/        # Unit tests for monitoring and detection helpers
+└── README.md
+```
+
+## Run tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Current limitations
+
+- Supports IPv4 extraction only.
+- Counts are held in memory and reset when the process restarts.
+- Detection is based on message text and a fixed threshold; it does not parse every syslog format.
+- The monitor follows one local file and does not rotate/reopen it automatically.
+- No dashboard, GeoIP lookup, alert persistence, or remote log ingestion is implemented.
+
+## Future improvements
+
+- Add structured log parsing and configurable detection rules.
+- Handle log rotation and recover safely from file replacement.
+- Persist events and alert state.
+- Add IPv6 support and configurable log sources.
