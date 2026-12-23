@@ -27,10 +27,13 @@ git clone https://github.com/Shivam-044/mini-siem.git
 cd mini-siem
 ```
 
-Create a local `logs.txt` file (it is not included with the source):
+Create an empty local `logs.txt` file (it is not included with the source):
 
-```text
+```powershell
+New-Item -ItemType File -Path logs.txt -Force
 ```
+
+On macOS or Linux, use `touch logs.txt` instead.
 
 Start the monitor:
 
@@ -58,7 +61,7 @@ mini-siem/
 ├── monitor.py    # Follows appended log lines
 ├── detector.py   # Counts failed-login events and raises threshold alerts
 ├── utils.py      # Extracts and validates IPv4 addresses
-├── tests/        # Unit tests for monitoring and detection helpers
+├── tests/        # Unit tests for detection and file-following helpers
 └── README.md
 ```
 
