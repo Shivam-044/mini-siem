@@ -9,7 +9,7 @@ class FollowTests(unittest.TestCase):
     def test_waits_before_retrying_at_end_of_file(self):
         class FakeLog:
             def __init__(self):
-                self.lines = iter(["", "new event\\n"])
+                self.lines = iter(["", "new event\n"])
 
             def seek(self, offset, whence):
                 self.asserted_seek = (offset, whence)
@@ -21,7 +21,7 @@ class FollowTests(unittest.TestCase):
         with patch("monitor.time.sleep") as sleep:
             line = next(follow(logfile))
 
-        self.assertEqual(line, "new event\\n")
+        self.assertEqual(line, "new event\n")
         sleep.assert_called_once_with(0.1)
         self.assertEqual(logfile.asserted_seek, (0, 2))
 
