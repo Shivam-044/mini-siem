@@ -41,13 +41,22 @@ Start the monitor:
 python main.py
 ```
 
-The monitor starts at the current end of `logs.txt` and processes new lines as they are appended. In a second terminal, append a test event:
+The monitor starts at the current end of `logs.txt` and processes new lines as they are appended. In a second PowerShell terminal, append three sample events to trigger the default threshold alert:
 
-```bash
-echo "Failed password for invalid user demo from 203.0.113.10 port 2222 ssh2" >> logs.txt
+```powershell
+1..3 | ForEach-Object {
+    "Failed password for invalid user demo from 203.0.113.10 port 2222 ssh2" |
+        Add-Content logs.txt
+}
 ```
 
-Append three matching events from the same address to trigger the default threshold alert.
+On macOS or Linux, append the same event three times with:
+
+```bash
+for i in 1 2 3; do
+    echo "Failed password for invalid user demo from 203.0.113.10 port 2222 ssh2" >> logs.txt
+done
+```
 
 ## Configuration
 
@@ -74,14 +83,14 @@ python -m unittest discover -s tests -v
 ## Current limitations
 
 - Supports IPv4 extraction only.
-- Counts are held in memory and reset when the process restarts.
+- Counts are held in memory and reset when the process restarts; there is no rolling time window, so counts are cumulative for the lifetime of the process.
 - Detection is based on message text and a fixed threshold; it does not parse every syslog format.
 - The monitor follows one local file and does not rotate/reopen it automatically.
 - No dashboard, GeoIP lookup, alert persistence, or remote log ingestion is implemented.
 
 ## Future improvements
 
-- Add structured log parsing and configurable detection rules.
+- Add structured log parsing, configurable detection rules, and time-window-based thresholds.
 - Handle log rotation and recover safely from file replacement.
 - Persist events and alert state.
 - Add IPv6 support and configurable log sources.
