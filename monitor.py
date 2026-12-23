@@ -7,8 +7,8 @@ def follow(file, poll_interval=0.1):
     The short sleep prevents a busy-wait loop from consuming a CPU core
     while the log file is idle.
     """
-    if poll_interval < 0:
-        raise ValueError("poll_interval must be non-negative")
+    if poll_interval <= 0:
+        raise ValueError("poll_interval must be positive")
 
     file.seek(0, 2)  # Start at the current end of the log.
     while True:
