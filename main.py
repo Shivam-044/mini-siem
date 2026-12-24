@@ -28,7 +28,7 @@ def positive_float(value):
 
 def build_parser():
     parser = argparse.ArgumentParser(
-        description:"Monitor SSH-style authentication logs for repeated failures."
+        description="Monitor SSH-style authentication logs for repeated failures."
     )
     parser.add_argument(
         "--log-file",
