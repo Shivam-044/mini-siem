@@ -1,39 +1,46 @@
 # Mini-SIEM & Log Analyzer
 
-A small Python command-line project that follows a log file and highlights repeated failed-login events. It extracts IPv4 addresses from matching log entries, counts attempts per address, and prints an alert when an address reaches the configured threshold.
+[![Tests](https://github.com/Shivam-044/mini-siem/actions/workflows/tests.yml/badge.svg)](https://github.com/Shivam-044/mini-siem/actions/workflows/tests.yml)
 
-> **Scope:** This is a learning project for local log monitoring. It is not a production SIEM, does not provide a web dashboard or GeoIP enrichment, and does not replace centralized log collection or incident-response tooling.
+A lightweight Python command-line tool that follows a local log file and detects repeated SSH-style failed-login events. It extracts valid IPv4 addresses, counts failed attempts per address, and raises a threshold alert.
+
+> **Project scope:** Mini-SIEM is an educational log-monitoring project, not a production SIEM. It does not provide centralized collection, a dashboard, GeoIP enrichment, persistent storage, or incident-response automation.
 
 ## Features
 
-- Follow new lines appended to a log file.
-- Detect `Failed password` and `Invalid user` messages.
+- Follow new lines appended to a local log file.
+- Detect `Failed password` and `Invalid user` events.
 - Extract and validate IPv4 addresses.
-- Maintain an in-memory failed-attempt counter per IP.
-- Print one threshold alert when an IP reaches the configured limit.
-- Run using only the Python standard library.
+- Maintain an in-memory failed-attempt counter for each IP address.
+- Print one alert when an IP reaches the configured threshold.
+- Use only the Python standard library.
 
 ## Requirements
 
 - Python 3.8 or newer.
-- A readable log file containing SSH-style authentication messages.
+- A readable text log containing SSH-style authentication messages.
 
-## Run locally
+## Quick start
 
-Clone the repository and open its directory:
+Clone the repository:
 
 ```bash
 git clone https://github.com/Shivam-044/mini-siem.git
 cd mini-siem
 ```
 
-Create an empty local `logs.txt` file (it is not included with the source):
+Create an empty local log file.
 
+**Windows PowerShell**
 ```powershell
-New-Item -ItemType File -Path logs.txt -Force
+New-Item -ItemType File -Path logs.txt -Force | Out-Null
+Clear-Content logs.txt
 ```
 
-On macOS or Linux, use `touch logs.txt` instead.
+**macOS / Linux**
+```bash
+: > logs.txt
+```
 
 Start the monitor:
 
@@ -41,56 +48,76 @@ Start the monitor:
 python main.py
 ```
 
-The monitor starts at the current end of `logs.txt` and processes new lines as they are appended. In a second PowerShell terminal, append three sample events to trigger the default threshold alert:
+The monitor starts at the current end of `logs.txt` and waits for new entries. In a second terminal, append the included sample events.
 
+**Windows PowerShell**
 ```powershell
-1..3 | ForEach-Object {
-    "Failed password for invalid user demo from 203.0.113.10 port 2222 ssh2" |
-        Add-Content logs.txt
-}
+Get-Content examples/sample_auth.log | Add-Content logs.txt
 ```
 
-On macOS or Linux, append the same event three times with:
-
+**macOS / Linux**
 ```bash
-for i in 1 2 3; do
-    echo "Failed password for invalid user demo from 203.0.113.10 port 2222 ssh2" >> logs.txt
-done
+cat examples/sample_auth.log >> logs.txt
+```
+
+The third failed-login event from `192.168.1.10` reaches the default threshold and triggers an alert.
+
+## Example output
+
+```text
+[!] Failed login from 192.168.1.10 (Attempts: 1)
+[!] Failed login from 192.168.1.10 (Attempts: 2)
+[!] Failed login from 192.168.1.10 (Attempts: 3)
+
+🚨 ALERT: Suspicious activity detected from 192.168.1.10 🚨
 ```
 
 ## Configuration
 
-The alert threshold is currently defined by `THRESHOLD` in `detector.py` (default: `3`). The log path is `logs.txt`, opened by `main.py`.
-
-## Project structure
-
-```text
-mini-siem/
-├── main.py       # Opens the log file and starts the monitor
-├── monitor.py    # Follows appended log lines
-├── detector.py   # Counts failed-login events and raises threshold alerts
-├── utils.py      # Extracts and validates IPv4 addresses
-├── tests/        # Unit tests for detection and file-following helpers
-└── README.md
-```
+The detection threshold is currently set by `THRESHOLD` in `detector.py` (default: `3`). The monitored file is `logs.txt`, opened by `main.py`.
 
 ## Run tests
+
+Run the standard-library test suite from the repository root:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
+GitHub Actions runs the same test command on pushes to `main` and on pull requests targeting `main`.
+
+## Project structure
+
+```text
+mini-siem/
+├── .github/
+│   └── workflows/
+│       └── tests.yml          # Automated test workflow
+├── examples/
+│   └── sample_auth.log        # Sample SSH authentication events
+├── tests/
+│   ├── test_detection.py      # IP validation and detection tests
+│   └── test_monitor.py        # File-following tests
+├── detector.py                # Failed-login counting and alerting
+├── main.py                    # Application entry point
+├── monitor.py                 # Log-file follower
+├── utils.py                   # IPv4 extraction and validation
+├── .gitignore
+└── README.md
+```
+
 ## Current limitations
 
-- Supports IPv4 extraction only.
-- Counts are held in memory and reset when the process restarts; there is no rolling time window, so counts are cumulative for the lifetime of the process.
-- Detection is based on message text and a fixed threshold; it does not parse every syslog format.
-- The monitor follows one local file and does not rotate/reopen it automatically.
-- No dashboard, GeoIP lookup, alert persistence, or remote log ingestion is implemented.
+- IPv4 addresses only; IPv6 is not supported.
+- Counters are in memory and cumulative for the process lifetime. They reset when the program restarts and do not use a rolling time window.
+- Detection relies on matching message text and does not parse every syslog format.
+- The monitor follows one local file and does not automatically handle log rotation or file replacement.
+- Events and alerts are not persisted, and there is no remote log ingestion.
 
-## Future improvements
+## Planned improvements
 
-- Add structured log parsing, configurable detection rules, and time-window-based thresholds.
-- Handle log rotation and recover safely from file replacement.
-- Persist events and alert state.
+- Add structured log parsing and configurable detection rules.
+- Introduce time-window-based thresholds.
+- Handle log rotation and file replacement.
+- Persist events and alert history.
 - Add IPv6 support and configurable log sources.
