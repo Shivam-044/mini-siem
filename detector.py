@@ -1,28 +1,53 @@
-from utils import extract_ip
+from collections import Counter
+from dataclasses import dataclass
 
-failed_attempts = {}
-
-THRESHOLD = 3  # Failed attempts required before an alert.
-
-
-def analyze(line):
-    """Count failed-login events and alert once when an IP reaches threshold."""
-    if "Failed password" not in line and "Invalid user" not in line:
-        return
-
-    ip = extract_ip(line)
-    if not ip:
-        return
-
-    failed_attempts[ip] = failed_attempts.get(ip, 0) + 1
-    attempts = failed_attempts[ip]
-
-    print(f"[!] Failed login from {ip} (Attempts: {attempts})")
-
-    # Avoid printing the same threshold alert for every later failed attempt.
-    if attempts == THRESHOLD:
-        alert(ip)
+from utils import extract_ip, is_failed_login
 
 
-def alert(ip):
-    print(f"\n🚨 ALERT: Suspicious activity detected from {ip} 🚨\n")
+@dataclass(frozen=True)
+class DetectionEvent:
+    """A parsed failed-login event and the resulting per-IP count."""
+
+    ip: str
+    attempts: int
+    threshold_reached: bool
+
+
+class DetectionEngine:
+    """Track failed SSH login events independently for one monitor session."""
+
+    def __init__(self, threshold=3):
+        if isinstance(threshold, bool) or not isinstance(threshold, int) or threshold < 1:
+            raise ValueError("threshold must be a positive integer")
+
+        self.threshold = threshold
+        self.failed_attempts = Counter()
+        self._alerted_ips = set()
+
+    def analyze(self, line):
+        """Return a DetectionEvent for a supported failure, otherwise None.
+
+        Each IP produces one threshold event per engine session. Counts are
+        intentionally cumulative for the process lifetime; there is no
+        rolling time window or persistence layer.
+        """
+        if not is_failed_login(line):
+            return None
+
+        ip = extract_ip(line)
+        if ip is None:
+            return None
+
+        self.failed_attempts[ip] += 1
+        attempts = self.failed_attempts[ip]
+        threshold_reached = (
+            attempts >= self.threshold and ip not in self._alerted_ips
+        )
+        if threshold_reached:
+            self._alerted_ips.add(ip)
+
+        return DetectionEvent(
+            ip=ip,
+            attempts=attempts,
+            threshold_reached=threshold_reached,
+        )

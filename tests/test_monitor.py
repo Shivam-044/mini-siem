@@ -6,7 +6,7 @@ from monitor import follow
 
 
 class FollowTests(unittest.TestCase):
-    def test_waits_before_retrying_at_end_of_file(self):
+    def test_starts_at_end_by_default(self):
         class FakeLog:
             def __init__(self):
                 self.lines = iter(["", "new event\n"])
@@ -24,6 +24,10 @@ class FollowTests(unittest.TestCase):
         self.assertEqual(line, "new event\n")
         sleep.assert_called_once_with(0.1)
         self.assertEqual(logfile.asserted_seek, (0, 2))
+
+    def test_can_start_from_beginning_without_seeking(self):
+        logfile = io.StringIO("existing event\n")
+        self.assertEqual(next(follow(logfile, start_at_end=False)), "existing event\n")
 
     def test_rejects_zero_or_negative_poll_interval(self):
         for interval in (0, -0.1):

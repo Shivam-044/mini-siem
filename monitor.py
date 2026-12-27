@@ -1,16 +1,19 @@
 import time
 
 
-def follow(file, poll_interval=0.1):
-    """Yield new lines appended to an already-open file.
+def follow(file, poll_interval=0.1, start_at_end=True):
+    """Yield lines appended to an open text file.
 
-    The short sleep prevents a busy-wait loop from consuming a CPU core
-    while the log file is idle.
+    By default, monitoring starts at the current end of the file, like `tail
+    -f`. Set ``start_at_end=False`` to process existing lines first. The
+    caller owns the file handle and is responsible for closing it.
     """
     if poll_interval <= 0:
         raise ValueError("poll_interval must be positive")
 
-    file.seek(0, 2)  # Start at the current end of the log.
+    if start_at_end:
+        file.seek(0, 2)
+
     while True:
         line = file.readline()
         if line:
